@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NCERT Study Planner PRO++</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body { margin:0; font-family:'Segoe UI'; background:#0f172a; color:white; }
+header { background:#020617; padding:15px; text-align:center; font-size:24px; }
+.container { display:grid; grid-template-columns:1fr 3fr; min-height:100vh; }
+.sidebar { background:#020617; padding:20px; }
+.sidebar button { width:100%; padding:10px; margin:10px 0; background:#1e293b; color:white; border:none; border-radius:8px; cursor:pointer; }
+.main { padding:20px; }
+.card { background:#1e293b; padding:20px; border-radius:15px; margin-bottom:20px; }
+input, select { padding:10px; margin:5px; border-radius:5px; border:none; }
+button.add { background:#22c55e; color:white; border:none; padding:10px; border-radius:5px; cursor:pointer; }
+.table { width:100%; border-collapse: collapse; }
+.table th, .table td { border:1px solid #334155; padding:10px; text-align:center; }
+.progress-bar { height:20px; background:#334155; border-radius:10px; overflow:hidden; }
+.progress-fill { height:100%; background:#22c55e; width:0%; }
+</style>
+</head>
+<body>
+<header>📊 NCERT Study Planner PRO++</header>
+<div class="container">
+
+<div class="sidebar">
+    <button onclick="showSection('dashboard')">Dashboard</button>
+    <button onclick="showSection('planner')">Planner</button>
+</div>
+
+<div class="main">
+
+<div id="dashboard" class="card">
+    <h2>📊 Dashboard</h2>
+    <p>Total Tasks: <span id="totalTasks">0</span></p>
+    <p>Completed: <span id="completedTasks">0</span></p>
+    <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+
+    <canvas id="myChart"></canvas>
+</div>
+
+<div id="planner" class="card" style="display:none;">
+    <h2>📅 Study Planner</h2>
+    <input type="date" id="date">
+    <select id="subject">
+        <option>Maths</option>
+        <option>Science</option>
+        <option>SST</option>
+    </select>
+    <input type="text" id="chapter" placeholder="Chapter">
+    <input type="text" id="task" placeholder="Task">
+    <button class="add" onclick="addTask()">Add</button>
+
+    <table class="table" id="taskTable">
+        <tr><th>Date</th><th>Subject</th><th>Chapter</th><th>Task</th><th>Status</th></tr>
+    </table>
+</div>
+
+</div>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem('tasks')||'[]');
+let chart;
+
+function showSection(s){document.getElementById('dashboard').style.display='none';document.getElementById('planner').style.display='none';document.getElementById(s).style.display='block';}
+
+function save(){localStorage.setItem('tasks',JSON.stringify(tasks));}
+
+function addTask(){
+    tasks.push({date:date.value,subject:subject.value,chapter:chapter.value,task:task.value,done:false});
+    save(); render();
+}
+
+function toggleTask(i){ tasks[i].done=!tasks[i].done; save(); render(); }
+
+function render(){
+    let table=document.getElementById('taskTable');
+    table.innerHTML='<tr><th>Date</th><th>Subject</th><th>Chapter</th><th>Task</th><th>Status</th></tr>';
+    let completed=0;
+
+    let subjectStats={Maths:0,Science:0,SST:0};
+
+    tasks.forEach((t,i)=>{
+        let row=table.insertRow();
+        row.insertCell(0).innerText=t.date;
+        row.insertCell(1).innerText=t.subject;
+        row.insertCell(2).innerText=t.chapter;
+        row.insertCell(3).innerText=t.task;
+
+        let btn=document.createElement('button');
+        btn.innerText=t.done?'Done':'Pending';
+        if(t.done){ completed++; subjectStats[t.subject]++; }
+        btn.onclick=()=>toggleTask(i);
+        row.insertCell(4).appendChild(btn);
+    });
+
+    totalTasks.innerText=tasks.length;
+    completedTasks.innerText=completed;
+
+    let percent = tasks.length? (completed/tasks.length)*100:0;
+    progressFill.style.width=percent+'%';
+
+    updateChart(subjectStats);
+}
+
+function updateChart(data){
+    let ctx=document.getElementById('myChart');
+    if(chart) chart.destroy();
+    chart=new Chart(ctx,{
+        type:'bar',
+        data:{
+            labels:['Maths','Science','SST'],
+            datasets:[{label:'Completed Tasks',data:[data.Maths,data.Science,data.SST]}]
+        }
+    });
+}
+
+render();
+</script>
+
+</body>
+</html>
